@@ -1,0 +1,168 @@
+// ── Gruvbox palette ───────────────────────────────────────────
+$bg:     #282828;
+$bg0h:   #1d2021;
+$card:   #32302f;
+$card2:  #3c3836;
+$fg:     #ebdbb2;
+$dim:    #a89984;
+$gray:   #928374;
+$yellow: #fabd2f;
+$aqua:   #8ec07c;
+$blue:   #83a598;
+$red:    #fb4934;
+$orange: #fe8019;
+
+* {
+  all: unset;
+  font-family: "Ubuntu", "Noto Sans", sans-serif;
+}
+
+// ══ STRIP ═════════════════════════════════════════════════════
+.strip {
+  background-color: rgba(29, 32, 33, 0.94);
+  color: $fg;
+  padding: 3px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(168, 153, 132, 0.16);
+}
+.star         { color: $yellow; font-size: 14px; }
+.focus-strip  { font-weight: bold; }
+.nextmtg .mtg-time  { color: $aqua; font-weight: bold; }
+.nextmtg .mtg-title { color: $dim; }
+.cd-clock {
+  color: $dim;
+  font-family: "DejaVu Sans Mono", monospace;
+  margin-right: 4px;
+}
+.cd-pill {
+  background-color: rgba(131, 165, 152, 0.18);
+  color: $aqua;
+  border-radius: 999px;
+  padding: 1px 12px;
+  font-weight: bold;
+  .cd-name { color: $dim; font-weight: normal; }
+}
+.cd-pill.overdue {
+  background-color: rgba(251, 73, 52, 0.20);
+  color: $red;
+}
+
+// ── swaybar-parity: workspaces, status cluster, tray ──────────
+.workspaces .ws {
+  background-color: rgba(168, 153, 132, 0.10);
+  color: $dim;
+  border-radius: 6px;
+  padding: 0 8px;
+  margin: 1px;
+}
+.workspaces .ws.focused { background-color: $blue; color: $bg0h; font-weight: bold; }
+.workspaces .ws.urgent  { background-color: $red;  color: $bg0h; }
+
+.sysmods .mod-icon {
+  font-family: "FontAwesome", "Noto Sans";
+  color: $dim;
+  font-size: 12px;
+}
+.sysmods .mod-text {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 12px;
+}
+
+.strip-date { color: $dim; }
+.strip-time { color: $fg; font-weight: bold; font-family: "DejaVu Sans Mono", monospace; }
+.tray { margin-left: 4px; }
+
+// ══ DASHBOARD ═════════════════════════════════════════════════
+.dash {
+  background-color: $bg;
+  color: $fg;
+  padding: 24px;
+  border-radius: 18px;
+  border: 1px solid rgba(168, 153, 132, 0.14);
+}
+.dash-head .dash-date  { font-size: 21px; font-weight: bold; }
+.dash-head .dash-clock {
+  font-size: 21px;
+  color: $dim;
+  font-family: "DejaVu Sans Mono", monospace;
+}
+
+.card {
+  background-color: $card;
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.card-label { font-size: 11px; color: $gray; font-weight: bold; }
+
+.focus-card {
+  background-color: rgba(250, 189, 47, 0.10);
+  border: 1px solid rgba(250, 189, 47, 0.28);
+}
+.focus-text { font-size: 23px; font-weight: bold; color: $yellow; }
+
+.task .check       { color: $gray; font-size: 16px; }
+.task .check.done  { color: $aqua; }
+.task-text         { font-size: 14px; color: $fg; }
+.task-text.done    { color: $gray; }
+
+.event .ev-time {
+  color: $aqua;
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 14px;
+}
+.event .ev-title { font-size: 14px; color: $fg; }
+
+.ms-chip {
+  background-color: $card2;
+  border-radius: 12px;
+  padding: 12px 16px;
+  .ms-days {
+    font-size: 27px;
+    font-weight: bold;
+    color: $orange;
+    font-family: "DejaVu Sans Mono", monospace;
+  }
+  .ms-unit { font-size: 10px; color: $gray; }
+  .ms-name { font-size: 11px; color: $dim; margin-top: 4px; }
+}
+.ms-chip.overdue .ms-days { color: $red; }
+
+// ── timeline (iPhone-style) ───────────────────────────────────
+.tl-note { font-size: 10px; color: $gray; }
+.tl-hour {
+  min-width: 46px;
+  font-size: 10px;
+  color: $gray;
+  font-family: "DejaVu Sans Mono", monospace;
+}
+.tl-gridline {
+  min-height: 1px;
+  background-color: rgba(168, 153, 132, 0.10);
+  margin: 0 4px 0 8px;
+}
+// events float in their own overlay layers, offset past the hour gutter
+.tl-event {
+  margin-left: 54px;
+  margin-right: 12px;
+  background-color: rgba(131, 165, 152, 0.15);
+  border-left: 3px solid $aqua;
+  border-radius: 7px;
+  padding: 0 9px;
+}
+.tl-etime  { font-size: 10px; color: $aqua; font-family: "DejaVu Sans Mono", monospace; margin-right: 7px; }
+.tl-etitle { font-size: 12px; color: $fg; }
+
+// the moving "now" line
+.tl-nowdot {
+  min-width: 6px;  min-height: 6px;
+  margin-left: 43px;
+  background-color: $red;
+  border-radius: 6px;
+}
+.tl-nowline { min-height: 1px; background-color: $red; margin-top: 3px; }
+.tl-nowtime {
+  font-size: 10px;
+  color: $red;
+  font-family: "DejaVu Sans Mono", monospace;
+  margin-left: 6px;
+}

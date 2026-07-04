@@ -1,0 +1,6 @@
+google-api-python-client==2.198.0
+google-auth==2.55.1
+google-auth-httplib2==0.4.0
+icalendar==7.2.0
+recurring-ical-events==3.8.2
+tzdata==2026.2

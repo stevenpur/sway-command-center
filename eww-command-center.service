@@ -1,0 +1,20 @@
+[Unit]
+Description=Command Center (eww daemon + always-on strip)
+After=default.target
+
+[Service]
+Type=simple
+Environment=PATH=/home/steven/.local/bin:/usr/local/bin:/usr/bin:/bin
+# systemd reaps all child processes (deflisten scripts, sway subscriptions) via
+# the unit's control-group on stop/restart — as long as we always use
+# `systemctl restart`, never `pkill eww` (which bypasses cgroup cleanup).
+KillMode=control-group
+# Foreground daemon so systemd supervises it directly (survives sway's exec scope cleanup).
+ExecStart=/home/steven/.local/bin/eww -c /home/steven/.config/eww/command-center daemon --no-daemonize
+# Open the always-on strip once the daemon is up (never the dashboard — that's toggle-only).
+ExecStartPost=/bin/sh -c 'sleep 1; /home/steven/.local/bin/eww -c /home/steven/.config/eww/command-center open strip'
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

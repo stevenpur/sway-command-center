@@ -1,0 +1,165 @@
+;; ══════════════════════════════════════════════════════════════
+;;  Command Center — eww config
+;;  Two surfaces: an always-on `strip` (top, every workspace) and a
+;;  toggled `dashboard` (Mod1+g). Data comes from scripts/.
+;; ══════════════════════════════════════════════════════════════
+
+;; ── data pollers ──────────────────────────────────────────────
+;; NOTE: defpoll command strings cannot reference defvars, so paths are literal.
+(defpoll FOCUS   :interval "10s"  :initial ""    "/home/steven/.config/eww/command-center/scripts/focus.sh")
+(deflisten TASKS :initial "[]"  "/home/steven/.config/eww/command-center/scripts/watch-tasks.sh")
+(defpoll AGENDA  :interval "120s" :initial "[]"  "/home/steven/.config/eww/command-center/scripts/agenda.sh")
+(defpoll NEXTMTG :interval "30s"  :initial "{\"time\":\"\",\"title\":\"\"}" "/home/steven/.config/eww/command-center/scripts/next-meeting.sh")
+(defpoll NEAREST :interval "300s" :initial "{\"name\":\"\",\"days\":\"\",\"overdue\":false}" "/home/steven/.config/eww/command-center/scripts/milestones.sh --nearest")
+(defpoll MILES   :interval "300s" :initial "[]"  "/home/steven/.config/eww/command-center/scripts/milestones.sh")
+(defpoll TL      :interval "60s"  :initial "{\"height\":360,\"now_top\":180,\"now_label\":\"\",\"connected\":false,\"hours\":[],\"rows\":[],\"events\":[]}" "/home/steven/.config/eww/command-center/scripts/timeline.sh")
+(defpoll CLOCK   :interval "10s"  :initial ""    "date +'%H:%M'")
+(defpoll DATESTR :interval "600s" :initial ""    "date +'%A · %b %-d'")
+(defpoll SDATE   :interval "600s" :initial ""    "date +'%a %b %d'")
+;; swaybar-parity data (strip can replace the bar): workspaces + status cluster
+(deflisten WORKSPACES :initial "[]" "/home/steven/.config/eww/command-center/venv/bin/python /home/steven/.config/eww/command-center/scripts/workspaces.py")
+(defpoll STATUS :interval "5s" :initial "{\"volume\":{\"i\":\"\",\"t\":\"\",\"c\":\"\"},\"wifi\":{\"i\":\"\",\"t\":\"\",\"c\":\"\"},\"cpu\":{\"i\":\"\",\"t\":\"\",\"c\":\"\"},\"memory\":{\"i\":\"\",\"t\":\"\",\"c\":\"\"},\"disk\":{\"i\":\"\",\"t\":\"\",\"c\":\"\"},\"battery\":{\"i\":\"\",\"t\":\"\",\"c\":\"\"}}" "/home/steven/.config/eww/command-center/scripts/status.sh")
+(defvar battery_expanded false)
+
+;; ══ STRIP ═════════════════════════════════════════════════════
+;; swaybar-parity sub-widgets
+(defwidget wsbar []
+  (box :class "workspaces" :space-evenly false :spacing 4
+    (for ws in WORKSPACES
+      (button :class {ws.focused ? "ws focused" : (ws.urgent ? "ws urgent" : "ws")}
+              :onclick "swaymsg workspace number ${ws.num}"
+              {ws.name}))))
+
+(defwidget mod [m]
+  (box :class "mod" :space-evenly false :spacing 3
+    (label :class "mod-icon" :text {m.i})
+    (label :class "mod-text" :style "color: ${m.c != '' ? m.c : '#a89984'}" :text {m.t})))
+
+(defwidget sysmods []
+  (box :class "sysmods" :space-evenly false :spacing 11
+    (mod :m {STATUS.volume})
+    ;; wifi: icon + signal only (no SSID); click opens the fuzzel Wi-Fi picker
+    (button :class "mod" :onclick "/home/steven/.config/eww/command-center/scripts/wifi-menu.sh &"
+      (box :space-evenly false :spacing 3
+        (label :class "mod-icon" :text {STATUS.wifi.i})
+        (label :class "mod-text"
+               :style "color: ${STATUS.wifi.c != '' ? STATUS.wifi.c : '#a89984'}"
+               :text {replace(STATUS.wifi.t, ".* ", "")})))
+    (mod :m {STATUS.cpu})
+    (mod :m {STATUS.memory})
+    (mod :m {STATUS.disk})
+    ;; battery: percentage/state always; "(time left)" only while clicked-open
+    (button :class "mod" :onclick "${EWW_CMD} update battery_expanded=${!battery_expanded}"
+      (box :space-evenly false :spacing 3
+        (label :class "mod-icon" :text {STATUS.battery.i})
+        (label :class "mod-text"
+               :style "color: ${STATUS.battery.c != '' ? STATUS.battery.c : '#a89984'}"
+               :text {battery_expanded
+                        ? STATUS.battery.t
+                        : replace(STATUS.battery.t, " \\(.*\\)", "")})))))
+
+(defwidget strip-content []
+  (centerbox :class "strip" :orientation "h"
+    (box :halign "start" :space-evenly false :spacing 12
+      (wsbar)
+      (box :space-evenly false :spacing 6
+        (label :class "star" :text "★")
+        (label :class "focus-strip" :limit-width 32
+               :text {FOCUS != "" ? FOCUS : "Set today's focus"})))
+    (box :class "nextmtg" :halign "center" :space-evenly false :spacing 8
+      (label :class "mtg-time" :text {NEXTMTG.time})
+      (label :class "mtg-title" :limit-width 30 :text {NEXTMTG.title}))
+    (box :halign "end" :space-evenly false :spacing 12
+      (sysmods)
+      (label :class "strip-date" :text SDATE)
+      (label :class "strip-time" :text CLOCK)
+      (box :class {NEAREST.overdue ? "cd-pill overdue" : "cd-pill"}
+           :space-evenly false :spacing 5
+        (label :text "⏳")
+        (label :class "cd-days" :text {NEAREST.days != "" ? "${NEAREST.days}d" : "—"}))
+      (systray :class "tray" :icon-size 16 :space-evenly false :spacing 8))))
+
+(defwindow strip
+  :monitor 0
+  :stacking "overlay"
+  :exclusive true
+  :focusable false
+  :geometry (geometry :x "0" :y "0" :width "100%" :height "32px" :anchor "top center")
+  (strip-content))
+
+;; ══ DASHBOARD ═════════════════════════════════════════════════
+;; iPhone-style vertical timeline: hour gutter + a rail, events placed by time,
+;; and a red "now" line moving down through the day.
+(defwidget timeline []
+  (box :class "card timeline-card" :orientation "v" :space-evenly false :spacing 8 :hexpand true
+    (box :orientation "h" :space-evenly false
+      (label :class "card-label" :halign "start" :hexpand true :text "TODAY")
+      (label :class "tl-note" :halign "end"
+             :text {TL.connected ? "" : "calendar not connected"}))
+    (overlay
+      ;; grid (size anchor): uniform hour rows — labels + gridlines only
+      (box :class "tl-grid" :orientation "v" :space-evenly false
+        (for r in {TL.rows}
+          (box :class "tl-hourrow" :orientation "h" :valign "start" :space-evenly false
+               :style "min-height: ${TL.hour_px}px"
+            (label :class "tl-hour" :valign "start" :text {r.label})
+            (box :class "tl-gridline" :valign "start" :hexpand true))))
+      ;; events as a single gap-stacked column → multi-hour blocks extend down
+      (box :valign "start" :orientation "v" :space-evenly false
+        (for e in {TL.events}
+          (box :class "tl-event" :valign "start" :orientation "h" :space-evenly false
+               :style "margin-top: ${e.delta}px; min-height: ${e.h}px"
+            (label :class "tl-etime"  :valign "start" :text {e.time})
+            (label :class "tl-etitle" :valign "start" :limit-width 22 :text {e.title}))))
+      ;; the moving "now" line — single overlay child over the whole grid
+      (box :valign "start" :orientation "v" :space-evenly false
+        (box :class "tl-nowrow" :orientation "h" :space-evenly false :valign "start"
+             :style "margin-top: ${TL.now_top}px"
+          (box :class "tl-nowdot" :valign "center")
+          (box :class "tl-nowline" :valign "center" :hexpand true)
+          (label :class "tl-nowtime" :valign "center" :text {TL.now_label}))))))
+
+(defwidget dashboard-content []
+  (box :class "dash" :orientation "v" :space-evenly false :spacing 16
+    (box :class "dash-head" :orientation "h" :space-evenly false
+      (label :class "dash-date"  :halign "start" :hexpand true :text DATESTR)
+      (label :class "dash-clock" :halign "end" :text CLOCK))
+
+    ;; focus hero
+    (box :class "card focus-card" :orientation "v" :space-evenly false :spacing 6
+      (label :class "card-label"  :halign "start" :text "TODAY'S FOCUS")
+      (label :class "focus-text"  :halign "start" :wrap true :xalign 0
+             :text {FOCUS != "" ? FOCUS : "Set a focus in ~/notes/command-center.md"}))
+
+    ;; tasks + agenda
+    (box :orientation "h" :space-evenly true :spacing 16
+      (box :class "card" :orientation "v" :space-evenly false :spacing 10 :hexpand true
+        (label :class "card-label" :halign "start" :text "TASKS")
+        (box :orientation "v" :space-evenly false :spacing 8
+          (for entry in {jq(TASKS, "to_entries")}
+            (eventbox :cursor "pointer"
+              :onclick "/home/steven/.config/eww/command-center/scripts/toggle-task.sh ${entry.key}"
+              (box :class "task" :orientation "h" :space-evenly false :spacing 10 :halign "start"
+                (label :class {entry.value.done ? "check done" : "check"}
+                       :text {entry.value.done ? "☑" : "☐"})
+                (label :class {entry.value.done ? "task-text done" : "task-text"}
+                       :halign "start" :wrap true :xalign 0 :text {entry.value.text}))))))
+      (timeline))
+
+    ;; milestones
+    (box :class "card" :orientation "v" :space-evenly false :spacing 10
+      (label :class "card-label" :halign "start" :text "MILESTONES")
+      (box :orientation "h" :space-evenly true :spacing 12
+        (for m in MILES
+          (box :class {m.overdue ? "ms-chip overdue" : "ms-chip"}
+               :orientation "v" :space-evenly false :spacing 2
+            (label :class "ms-days" :text {m.days != "" ? "${m.days}" : "—"})
+            (label :class "ms-unit" :text "days")
+            (label :class "ms-name" :limit-width 20 :wrap true :text {m.name})))))))
+
+(defwindow dashboard
+  :monitor 0
+  :stacking "overlay"
+  :focusable false
+  :geometry (geometry :width "820px" :height "720px" :anchor "center")
+  (dashboard-content))

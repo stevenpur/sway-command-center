@@ -1,0 +1,6 @@
+[
+  {"start":"09:30","end":"10:00","title":"Standup"},
+  {"start":"11:00","end":"11:30","title":"1:1"},
+  {"start":"14:00","end":"15:00","title":"Design review"},
+  {"start":"16:30","end":"17:00","title":"Focus block"}
+]
