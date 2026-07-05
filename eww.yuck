@@ -13,6 +13,7 @@
 (defpoll NEAREST :interval "300s" :initial "{\"name\":\"\",\"days\":\"\",\"overdue\":false}" "/home/steven/.config/eww/command-center/scripts/milestones.sh --nearest")
 (defpoll MILES   :interval "300s" :initial "[]"  "/home/steven/.config/eww/command-center/scripts/milestones.sh")
 (defpoll TL      :interval "60s"  :initial "{\"height\":360,\"now_top\":180,\"now_label\":\"\",\"connected\":false,\"hours\":[],\"rows\":[],\"events\":[]}" "/home/steven/.config/eww/command-center/scripts/timeline.sh")
+(defpoll POMO    :interval "1s"   :initial "{\"active\":false,\"mode\":\"\",\"text\":\"\"}" "/home/steven/.config/eww/command-center/scripts/pomodoro.sh status")
 (defpoll CLOCK   :interval "10s"  :initial ""    "date +'%H:%M'")
 (defpoll DATESTR :interval "600s" :initial ""    "date +'%A · %b %-d'")
 (defpoll SDATE   :interval "600s" :initial ""    "date +'%a %b %d'")
@@ -63,10 +64,15 @@
   (centerbox :class "strip" :orientation "h"
     (box :halign "start" :space-evenly false :spacing 12
       (wsbar)
-      (box :space-evenly false :spacing 6
-        (label :class "star" :text "★")
-        (label :class "focus-strip" :limit-width 32
-               :text {FOCUS != "" ? FOCUS : "Set today's focus"})))
+      ;; click the focus to start/stop a Pomodoro; countdown pill shows when active
+      (eventbox :cursor "pointer" :tooltip "Click to start/stop a focus timer"
+                :onclick "/home/steven/.config/eww/command-center/scripts/pomodoro.sh toggle"
+        (box :space-evenly false :spacing 6
+          (label :class "star" :text "★")
+          (label :class "focus-strip" :limit-width 32
+                 :text {FOCUS != "" ? FOCUS : "Set today's focus"})
+          (label :class {POMO.mode == "break" ? "pomo break" : "pomo"}
+                 :visible {POMO.active} :text {POMO.text}))))
     (box :class "nextmtg" :halign "center" :space-evenly false :spacing 8
       (label :class "mtg-time" :text {NEXTMTG.time})
       (label :class "mtg-title" :limit-width 30 :text {NEXTMTG.title}))
@@ -82,7 +88,7 @@
 
 (defwindow strip
   :monitor 0
-  :stacking "overlay"
+  :stacking "fg"
   :exclusive true
   :focusable false
   :geometry (geometry :x "0" :y "0" :width "100%" :height "32px" :anchor "top center")

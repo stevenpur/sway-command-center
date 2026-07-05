@@ -20,7 +20,7 @@ $orange: #fe8019;
 
 // ══ STRIP ═════════════════════════════════════════════════════
 .strip {
-  background-color: rgba(29, 32, 33, 0.94);
+  background-color: rgba(29, 32, 33, 0.3);
   color: $fg;
   padding: 3px 16px;
   font-size: 13px;
@@ -28,6 +28,16 @@ $orange: #fe8019;
 }
 .star         { color: $yellow; font-size: 14px; }
 .focus-strip  { font-weight: bold; }
+.pomo {
+  background-color: rgba(251, 73, 52, 0.20);
+  color: $red;
+  border-radius: 999px;
+  padding: 0 9px;
+  margin-left: 4px;
+  font-weight: bold;
+  font-family: "DejaVu Sans Mono", monospace;
+}
+.pomo.break { background-color: rgba(184, 187, 38, 0.20); color: $green; }
 .nextmtg .mtg-time  { color: $aqua; font-weight: bold; }
 .nextmtg .mtg-title { color: $dim; }
 .cd-clock {

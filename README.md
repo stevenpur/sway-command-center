@@ -77,7 +77,14 @@ milestone countdowns. Gruvbox-themed.
    bindsym Mod1+g       exec eww -c ~/.config/eww/command-center open --toggle dashboard
    bindsym Mod1+Shift+g exec eww -c ~/.config/eww/command-center close-all
    bindsym Mod1+n       exec ~/.config/eww/command-center/scripts/capture.sh
+   bindsym Mod1+p       exec ~/.config/eww/command-center/scripts/pomodoro.sh toggle
    ```
+
+## Pomodoro
+
+Click your focus in the strip, or press `Mod1+p`, to start a 25-min block — a
+countdown pill shows in the strip (red = work). At the end it notifies and rolls
+into a 5-min break (green). Toggle again to stop. State survives eww restarts.
 
 ## Quick capture
 
