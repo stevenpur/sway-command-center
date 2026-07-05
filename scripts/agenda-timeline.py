@@ -65,15 +65,13 @@ def main():
 
     # Window is centered on "now": HALF_H hours of past above, a touch more
     # ahead below. The day scrolls past a (near-)centered now-line.
+    # Window centered on "now": HALF_H hours above, a touch more below. NOT
+    # clamped to the day — it may run before midnight or past it, so the now-line
+    # stays centred at any hour (hour labels wrap via % 24 below).
     HALF_H = 3
-    start_h = now.hour - HALF_H
-    end_h = now.hour + HALF_H + 1        # +1h extra look-ahead
-    span_h = end_h - start_h
-    if start_h < 0:                      # clamp to the day, keep the span
-        start_h, end_h = 0, span_h
-    if end_h > 24:
-        start_h, end_h = 24 - span_h, 24
-    w_start = start_h * 60
+    start_h = now.hour - HALF_H          # may be negative (previous day)
+    end_h = now.hour + HALF_H + 1        # may be > 24 (next day)
+    w_start = start_h * 60               # minutes from today's midnight (may be < 0)
     n_hours = end_h - start_h
     height = n_hours * HOUR_PX
 

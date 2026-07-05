@@ -20,6 +20,7 @@
 (deflisten WORKSPACES :initial "[]" "/home/steven/.config/eww/command-center/venv/bin/python /home/steven/.config/eww/command-center/scripts/workspaces.py")
 (defpoll STATUS :interval "5s" :initial "{\"volume\":{\"i\":\"\",\"t\":\"\",\"c\":\"\"},\"wifi\":{\"i\":\"\",\"t\":\"\",\"c\":\"\"},\"cpu\":{\"i\":\"\",\"t\":\"\",\"c\":\"\"},\"memory\":{\"i\":\"\",\"t\":\"\",\"c\":\"\"},\"disk\":{\"i\":\"\",\"t\":\"\",\"c\":\"\"},\"battery\":{\"i\":\"\",\"t\":\"\",\"c\":\"\"}}" "/home/steven/.config/eww/command-center/scripts/status.sh")
 (defvar battery_expanded false)
+(defvar task_draft "")
 
 ;; ══ STRIP ═════════════════════════════════════════════════════
 ;; swaybar-parity sub-widgets
@@ -119,6 +120,17 @@
           (box :class "tl-nowline" :valign "center" :hexpand true)
           (label :class "tl-nowtime" :valign "center" :text {TL.now_label}))))))
 
+;; tasks header: label + done/total count + a progress bar (green when all done)
+(defwidget taskbar [done total]
+  (box :orientation "v" :space-evenly false :spacing 6
+    (box :orientation "h" :space-evenly false
+      (label :class "card-label" :halign "start" :hexpand true :text "TASKS")
+      (label :class {total > 0 && done == total ? "task-count alldone" : "task-count"}
+             :text {total > 0 ? "${done}/${total}${done == total ? '  ✓ done' : ''}" : ""}))
+    (progress :class {total > 0 && done == total ? "task-progress alldone" : "task-progress"}
+              :orientation "h" :valign "center"
+              :value {total > 0 ? done * 100.0 / total : 0})))
+
 (defwidget dashboard-content []
   (box :class "dash" :orientation "v" :space-evenly false :spacing 16
     (box :class "dash-head" :orientation "h" :space-evenly false
@@ -134,7 +146,7 @@
     ;; tasks + agenda
     (box :orientation "h" :space-evenly true :spacing 16
       (box :class "card" :orientation "v" :space-evenly false :spacing 10 :hexpand true
-        (label :class "card-label" :halign "start" :text "TASKS")
+        (taskbar :done {jq(TASKS, "map(select(.done))|length")} :total {jq(TASKS, "length")})
         (box :orientation "v" :space-evenly false :spacing 8
           (for entry in {jq(TASKS, "to_entries")}
             (eventbox :cursor "pointer"
@@ -143,7 +155,14 @@
                 (label :class {entry.value.done ? "check done" : "check"}
                        :text {entry.value.done ? "☑" : "☐"})
                 (label :class {entry.value.done ? "task-text done" : "task-text"}
-                       :halign "start" :wrap true :xalign 0 :text {entry.value.text}))))))
+                       :halign "start" :wrap true :xalign 0 :text {entry.value.text})))))
+        (box :class "add-task-row" :orientation "h" :space-evenly false :spacing 6
+          (label :class "add-task-icon" :text "＋")
+          ;; No :onchange (it re-renders on every keystroke → cursor jumps).
+          ;; Clear on Enter via a two-step reset (" " then "") so the value
+          ;; actually changes and the field re-renders empty.
+          (input :class "task-input" :hexpand true :value task_draft
+                 :onaccept "/home/steven/.config/eww/command-center/scripts/add-task-direct.sh {} ; /home/steven/.local/bin/eww -c /home/steven/.config/eww/command-center update task_draft=' ' ; /home/steven/.local/bin/eww -c /home/steven/.config/eww/command-center update task_draft=''")))
       (timeline))
 
     ;; milestones
@@ -160,6 +179,6 @@
 (defwindow dashboard
   :monitor 0
   :stacking "overlay"
-  :focusable false
+  :focusable "ondemand"
   :geometry (geometry :width "820px" :height "720px" :anchor "center")
   (dashboard-content))

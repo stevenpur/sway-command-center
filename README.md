@@ -76,7 +76,14 @@ milestone countdowns. Gruvbox-themed.
    exec_always systemctl --user restart eww-command-center.service
    bindsym Mod1+g       exec eww -c ~/.config/eww/command-center open --toggle dashboard
    bindsym Mod1+Shift+g exec eww -c ~/.config/eww/command-center close-all
+   bindsym Mod1+n       exec ~/.config/eww/command-center/scripts/capture.sh
    ```
+
+## Quick capture
+
+`Mod1+n` pops a fuzzel prompt from anywhere and appends a timestamped line to
+today's daily note under `## Captures`. Tasks can also be added inline from the
+dashboard's task input (Enter appends `- [ ]` under `## Tasks`).
 
 ## Gotchas (learned the hard way)
 

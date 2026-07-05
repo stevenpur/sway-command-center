@@ -8,6 +8,7 @@ $dim:    #a89984;
 $gray:   #928374;
 $yellow: #fabd2f;
 $aqua:   #8ec07c;
+$green:  #b8bb26;
 $blue:   #83a598;
 $red:    #fb4934;
 $orange: #fe8019;
@@ -100,10 +101,36 @@ $orange: #fe8019;
 }
 .focus-text { font-size: 23px; font-weight: bold; color: $yellow; }
 
+.task-count         { color: $gray; font-size: 12px; font-family: "DejaVu Sans Mono", monospace; }
+.task-count.alldone { color: $green; font-weight: bold; }
+.task-progress trough {
+  background-color: $card2;
+  border-radius: 6px;
+  min-height: 5px;
+}
+.task-progress progress {
+  background-color: $aqua;
+  border-radius: 6px;
+  min-height: 5px;
+}
+.task-progress.alldone progress { background-color: $green; }
+
 .task .check       { color: $gray; font-size: 16px; }
 .task .check.done  { color: $aqua; }
 .task-text         { font-size: 14px; color: $fg; }
 .task-text.done    { color: $gray; }
+
+.add-task-row  { margin-top: 6px; }
+.add-task-icon { color: $gray; font-size: 15px; }
+.task-input {
+  color: $fg;
+  font-size: 14px;
+  background-color: rgba(168, 153, 132, 0.08);
+  border-radius: 7px;
+  padding: 4px 8px;
+  caret-color: $aqua;
+}
+.task-input:focus { background-color: rgba(131, 165, 152, 0.16); }
 
 .event .ev-time {
   color: $aqua;
